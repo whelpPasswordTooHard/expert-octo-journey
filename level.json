@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "name": "冒险模式",
+  "description": "长模式",
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 3.0,
+      "x": -80.0,
+      "y": -120.0,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 6.0,
+      "x": 0.0,
+      "y": -130.0,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 9.0,
+      "x": 100.0,
+      "y": -80.0,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 11.0,
+      "x": 80.0,
+      "y": 0.0,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 13.0,
+      "x": 0.0,
+      "y": 80.0,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 17.0,
+      "x": 0.0,
+      "y": -80.0,
+      "direction_deg": null,
+      "wait_mode": false
+    }
+  ]
+}

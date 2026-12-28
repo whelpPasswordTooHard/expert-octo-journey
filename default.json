@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "默认关卡",
+  "description": "原项目的三个方向圆圈 + 转盘 + 保持圈",
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 5.0,
+      "x": -50.0,
+      "y": -100.0,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 6.0,
+      "x": 0.0,
+      "y": -100.0,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 7.0,
+      "x": 50.0,
+      "y": -100.0,
+      "direction_deg": 90.0,
+      "wait_mode": true
+    },
+    {
+      "type": "spinner",
+      "start_time_s": 8.0,
+      "x": 0.0,
+      "y": -88.0,
+      "radius": 80.0,
+      "duration_s": 5.0,
+      "max_turns": 3.0
+    },
+    {
+      "type": "hold",
+      "start_time_s": 13.0,
+      "x": 80.0,
+      "y": -80.0,
+      "radius": 55.0,
+      "entrance_duration_s": 0.45,
+      "hold_duration_s": 2.0,
+      "max_lifetime_s": 4.5,
+      "wait_mode": true
+    }
+  ]
+}

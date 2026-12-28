@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "热身练习",
+  "description": "更早出现的目标，适合先熟悉按键与提示提前时间；最后一个目标与保持圈带等待模式。",
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 3.0,
+      "x": -80.0,
+      "y": -80.0,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 4.0,
+      "x": 0.0,
+      "y": -120.0,
+      "direction_deg": 180.0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 5.0,
+      "x": 80.0,
+      "y": -80.0,
+      "direction_deg": 0.0,
+      "wait_mode": true
+    },
+    {
+      "type": "spinner",
+      "start_time_s": 6.0,
+      "x": 0.0,
+      "y": -60.0,
+      "radius": 70.0
+    },
+    {
+      "type": "hold",
+      "start_time_s": 11.0,
+      "x": -80.0,
+      "y": -70.0,
+      "radius": 50.0,
+      "wait_mode": true
+    }
+  ]
+}
