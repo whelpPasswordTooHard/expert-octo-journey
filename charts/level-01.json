@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "name": "哈农 01 · 越过横梁",
+  "description": "六秒预备，第一圈判定时起奏。末段借力甩高，再准时回落。",
+  "exercise": 1,
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 6,
+      "x": 0,
+      "y": -145,
+      "wait_mode": true,
+      "section": "牵引",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 8,
+      "x": 65,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 10,
+      "x": 120,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 18,
+      "x": -75,
+      "y": -145,
+      "wait_mode": true,
+      "section": "折返",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 20,
+      "x": -135,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 22,
+      "x": -35,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 30,
+      "x": 55,
+      "y": -145,
+      "wait_mode": true,
+      "section": "稳住",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "hold",
+      "start_time_s": 31.55,
+      "entrance_duration_s": 0.45,
+      "x": 55,
+      "y": -130,
+      "radius": 48,
+      "hold_duration_s": 2,
+      "max_lifetime_s": 4.5,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 34,
+      "x": 55,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 36,
+      "x": -35,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 44,
+      "x": -70,
+      "y": -145,
+      "wait_mode": true,
+      "section": "准时",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 46,
+      "x": -70,
+      "y": -145,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 48,
+      "x": 0,
+      "y": -145,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 50,
+      "x": 0,
+      "y": -145,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 58,
+      "x": 55,
+      "y": 40,
+      "wait_mode": true,
+      "section": "越梁",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 60,
+      "x": 45,
+      "y": 85,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 62,
+      "x": 25,
+      "y": -40,
+      "wait_mode": false
+    }
+  ]
+}

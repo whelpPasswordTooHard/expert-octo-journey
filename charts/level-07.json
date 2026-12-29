@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "name": "哈农 07 · 借势回峰",
+  "description": "别在高处急停。沿弧线通过横梁，利用回落的速度进入下一个目标。",
+  "exercise": 7,
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 6,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "展翼",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 8,
+      "x": 85,
+      "y": -145,
+      "direction_deg": 0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 9.5,
+      "x": 110,
+      "y": -45,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 11,
+      "x": 65,
+      "y": 15,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 13,
+      "x": 40,
+      "y": -90,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 20,
+      "x": -60,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "左旋",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "spinner",
+      "x": -45,
+      "y": -65,
+      "radius": 98,
+      "duration_s": 5,
+      "max_turns": 1.25,
+      "start_time_s": 21
+    },
+    {
+      "type": "target",
+      "time_s": 28,
+      "x": 20,
+      "y": -145,
+      "direction_deg": 0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 34,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "低谷",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 36,
+      "x": -90,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "hold",
+      "x": -90,
+      "y": -130,
+      "radius": 42,
+      "hold_duration_s": 2,
+      "entrance_duration_s": 0.45,
+      "max_lifetime_s": 4,
+      "wait_mode": true,
+      "start_time_s": 37.05
+    },
+    {
+      "type": "target",
+      "time_s": 41,
+      "x": -10,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 48,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "四级跳",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 50,
+      "x": 85,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 51.5,
+      "x": 105,
+      "y": -35,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 52.5,
+      "x": 85,
+      "y": 20,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 54,
+      "x": 140,
+      "y": -65,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 56,
+      "x": -10,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "spinner",
+      "x": -45,
+      "y": -95,
+      "radius": 85,
+      "duration_s": 4,
+      "max_turns": 1,
+      "start_time_s": 57
+    },
+    {
+      "type": "target",
+      "time_s": 62,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 70,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "反弹",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 72,
+      "x": -85,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 73.5,
+      "x": -110,
+      "y": -45,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 75,
+      "x": -65,
+      "y": 15,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 77,
+      "x": -40,
+      "y": -90,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 84,
+      "x": 60,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "右旋",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "spinner",
+      "x": 45,
+      "y": -65,
+      "radius": 98,
+      "duration_s": 5,
+      "max_turns": 1.5,
+      "start_time_s": 85
+    },
+    {
+      "type": "target",
+      "time_s": 92,
+      "x": -20,
+      "y": -145,
+      "direction_deg": 180,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 98,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "停泊",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "hold",
+      "x": 0,
+      "y": -130,
+      "radius": 40,
+      "hold_duration_s": 2,
+      "entrance_duration_s": 0.45,
+      "max_lifetime_s": 4,
+      "wait_mode": true,
+      "start_time_s": 99.55
+    },
+    {
+      "type": "target",
+      "time_s": 104,
+      "x": 95,
+      "y": -145,
+      "direction_deg": 0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 112,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "双峰",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 114,
+      "x": 90,
+      "y": -140,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 115.5,
+      "x": 80,
+      "y": 0,
+      "direction_deg": 120,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 117,
+      "x": 50,
+      "y": 90,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 119,
+      "x": 120,
+      "y": 50,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 120.5,
+      "x": 125,
+      "y": -75,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 122,
+      "x": 35,
+      "y": -145,
+      "direction_deg": 180,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 124,
+      "x": -65,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 126,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    }
+  ]
+}

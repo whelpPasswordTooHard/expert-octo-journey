@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "name": "哈农 03 · 镜中回旋",
+  "description": "先稳住远点，再反向穿回。转盘内沿弧线擦过圆心两侧。",
+  "exercise": 3,
+  "objects": [
+    {
+      "type": "target",
+      "time_s": 6,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "左岸",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 8,
+      "x": -65,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 10,
+      "x": -130,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 12,
+      "x": -60,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 20,
+      "x": 95,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "靠岸",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "hold",
+      "x": 95,
+      "y": -130,
+      "radius": 58,
+      "hold_duration_s": 1.5,
+      "entrance_duration_s": 0.45,
+      "max_lifetime_s": 3.5,
+      "wait_mode": true,
+      "start_time_s": 21.55
+    },
+    {
+      "type": "target",
+      "time_s": 26,
+      "x": 20,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 34,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "初转",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "spinner",
+      "x": 0,
+      "y": -104,
+      "radius": 90,
+      "duration_s": 5,
+      "max_turns": 0.75,
+      "start_time_s": 35
+    },
+    {
+      "type": "target",
+      "time_s": 42,
+      "x": 60,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 48,
+      "x": -25,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "左侧回收",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 50,
+      "x": -95,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 52,
+      "x": -145,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 54,
+      "x": -65,
+      "y": -145,
+      "direction_deg": 0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 56,
+      "x": 15,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "hold",
+      "x": 15,
+      "y": -130,
+      "radius": 52,
+      "hold_duration_s": 2,
+      "entrance_duration_s": 0.45,
+      "max_lifetime_s": 4,
+      "wait_mode": true,
+      "start_time_s": 57.55
+    },
+    {
+      "type": "target",
+      "time_s": 62,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 70,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "右岸",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 72,
+      "x": 65,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 74,
+      "x": 130,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 76,
+      "x": 60,
+      "y": -145,
+      "direction_deg": 180,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 84,
+      "x": -85,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "双向过门",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 86,
+      "x": -10,
+      "y": -145,
+      "direction_deg": 0,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 88,
+      "x": 65,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 90,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 98,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "回旋",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "spinner",
+      "x": 25,
+      "y": -95,
+      "radius": 85,
+      "duration_s": 5,
+      "max_turns": 1,
+      "start_time_s": 99
+    },
+    {
+      "type": "target",
+      "time_s": 106,
+      "x": -50,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true
+    },
+    {
+      "type": "target",
+      "time_s": 112,
+      "x": 25,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": true,
+      "section": "镜中归位",
+      "lead_multiplier": 2
+    },
+    {
+      "type": "target",
+      "time_s": 114,
+      "x": 95,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 116,
+      "x": 145,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 118,
+      "x": 65,
+      "y": -145,
+      "direction_deg": 180,
+      "wait_mode": false
+    },
+    {
+      "type": "target",
+      "time_s": 120,
+      "x": -15,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    },
+    {
+      "type": "hold",
+      "x": -15,
+      "y": -130,
+      "radius": 48,
+      "hold_duration_s": 2,
+      "entrance_duration_s": 0.45,
+      "max_lifetime_s": 4,
+      "wait_mode": true,
+      "start_time_s": 121.55
+    },
+    {
+      "type": "target",
+      "time_s": 126,
+      "x": 0,
+      "y": -145,
+      "direction_deg": null,
+      "wait_mode": false
+    }
+  ]
+}
