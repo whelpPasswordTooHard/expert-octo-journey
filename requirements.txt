@@ -1,5 +1,5 @@
-# 代码只 import pygame；标准 pygame 与 pygame-ce 都可以。
 # Python 3.15 目前可能没有官方 pygame 的预编译轮子，
 # 这时用 API 兼容的 pygame-ce。
 pygame>=2.0; python_version < "3.15"
 pygame-ce>=2.5; python_version >= "3.15"
+numpy

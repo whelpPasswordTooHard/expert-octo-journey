@@ -14,7 +14,7 @@
 - Spinner：新增的转盘；摆锤接触期间保持相对角度，按转过的角度计分。
 - HoldCircle：保持圈；摆锤中心进入并保持到绿色实线合拢，最多 2 分。
 - 等待模式：带 wait_mode 的目标/保持圈会在触发时刻冻结物体时间；摆锤物理继续。
-- 关卡失败：任一物体结算时得分比例低于 40% 就进入失败闪烁，随后显示失败界面。
+- 冒险模式失败：任一物体结算时得分比例低于 40% 就进入失败闪烁，随后显示失败界面。
 
 事件的精确时间不再靠复制到 urgent 列表，而是在 advance() 里把一帧
 拆成“到下一个目标/转盘开始时刻的一段 + 剩余的一段”，从而保持
@@ -68,7 +68,7 @@ HOLD_MAX_SCORE = 2.0
 # 等待模式：目标圆圈等待摆锤进入 r²<500 的范围。
 TARGET_WAIT_TOUCH_RADIUS_SQ = 500.0
 
-# 关卡失败：任一物体得分比例低于 40% 即失败。
+# 冒险模式失败：任一物体得分比例低于 40% 即失败。
 FAILURE_SCORE_RATIO = 0.4
 FAILURE_FLASH_DURATION = 0.8
 
@@ -97,10 +97,16 @@ class Target:
     # 等待模式：到达 time_s 时暂停物体时间，直到摆锤进入 r²<500 才判定。
     wait_mode: bool = False
 
+    lead_multiplier: float = 1.0
+    section: str = ""
     judged: bool = False
     score: float = 0.0
     base_score: float = 0.0
     direction_factor: float = 1.0
+
+    def preview_duration(self, lead):
+        seconds = max(0.0, lead) * self.lead_multiplier
+        return min(seconds, 6.0) if self.section else seconds
 
     @property
     def appearance_time(self) -> float:
@@ -497,6 +503,8 @@ class Game:
         objects: Optional[Iterable[HitObject]] = None,
         chart_name: str = "",
         failure_enabled: bool = True,
+        chart_description: str = "",
+        failure_ratio: float = FAILURE_SCORE_RATIO,
     ) -> None:
         using_default = objects is None
         if objects is None:
@@ -504,6 +512,7 @@ class Game:
         else:
             self.objects = list(objects)
 
+        self.chart_description = chart_description
         # 谱面名称只用于界面显示，默认关卡的名字与原项目保持一致。
         self.chart_name = chart_name or (
             "默认关卡" if using_default else "未命名谱面"
@@ -537,6 +546,9 @@ class Game:
         self.waiting_object: Optional[HitObject] = None
 
         # 失败系统：默认开启；测试/练习可通过构造参数关闭。
+        if not 0 <= failure_ratio <= 1:
+            raise ValueError("失败线须在 0 至 1 之间")
+        self.failure_ratio = failure_ratio
         self.failure_enabled = bool(failure_enabled)
         self.failed_object: Optional[HitObject] = None
         self.failure_elapsed = 0.0
@@ -642,6 +654,19 @@ class Game:
             else:
                 times.append(obj.max_finish_time_s)
         return max(times, default=0.0) + FINISH_DELAY
+
+    def section_status(self, lead=2.0):
+        """按段首预告时长切换段名。返回段落编号、标题、局部时间和段间休息状态。"""
+        starts = [t for t in self.targets if t.section]
+        for i in reversed(range(len(starts))):
+            first = starts[i]
+            elapsed = self.sim_time - max(0.0, first.time_s - first.preview_duration(lead))
+            if elapsed >= -1e-8:
+                rest = (i + 1 < len(starts) and self.waiting_object is None
+                        and all(o.resolved for o in self.objects
+                                if o.appearance_time < starts[i + 1].time_s))
+                return i + 1, len(starts), first.section, max(0, elapsed), rest
+        return None
 
     def get_bob_position(self) -> tuple[float, float]:
         return bob_position(self.slider_x, self.theta)
@@ -928,10 +953,10 @@ class Game:
         self._check_object_failure(target)
 
     def _check_object_failure(self, obj: HitObject) -> bool:
-        """物体结算后检查 40% 得分线；失败时进入闪烁状态。"""
+        """物体结算后检查本局得分线；失败时进入闪烁状态。"""
         if not self.failure_enabled:
             return False
-        threshold = obj.max_score * FAILURE_SCORE_RATIO
+        threshold = obj.max_score * self.failure_ratio
         if obj.score < threshold - EPS:
             self.state = GameState.FAILING
             self.failed_object = obj

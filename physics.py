@@ -322,7 +322,7 @@ def wrap_angle(theta_deg: float) -> float:
     return (theta_deg + 360.0) % 720.0 - 360.0
 
 
-def approach_radius(remaining: float) -> float:
+def approach_radius(remaining: float, lead_multiplier: float = 1.0) -> float:
     """点击圈外圈（approach ring）的半径。
 
     当前采用“对面积匀速”的方案：
@@ -335,7 +335,7 @@ def approach_radius(remaining: float) -> float:
         本方案: |dr/dt| 从远处的约 15 px/s 增加到靠近时的约 30 px/s，
                 越接近目标越向内加速。
     """
-    t = max(0.0, min(1.0, remaining))
+    t = max(0.0, min(lead_multiplier, remaining))
     r_squared = TARGET_RADIUS * TARGET_RADIUS + (
         APPROACH_START_RADIUS * APPROACH_START_RADIUS
         - TARGET_RADIUS * TARGET_RADIUS
@@ -362,10 +362,10 @@ def score_hit(
     bob_vx: float,
     bob_vy: float,
 ) -> HitScore:
-    """按原项目公式计算一次命中得分。
+    """计算一次命中得分。
 
     位置部分：1000 / (1000 + 距离²)
-    方向部分（有箭头时）：(cos(速度方向, 箭头方向) + 1) / 2
+    方向部分（有箭头时）：max(0, cos(速度方向, 箭头方向))
     没有箭头（direction 为 None）时方向系数恒为 1。
     """
     dx = target_x - bob_x
@@ -385,7 +385,7 @@ def score_hit(
                 bob_vx * math.cos(angle_rad) + bob_vy * math.sin(angle_rad)
             ) / speed
             alignment = max(-1.0, min(1.0, alignment))
-            direction_factor = (alignment + 1.0) * 0.5
+            direction_factor = max(0.0, alignment) if alignment > 1e-15 else 0.0
 
     return HitScore(
         distance=distance,

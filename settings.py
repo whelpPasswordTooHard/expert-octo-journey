@@ -123,6 +123,7 @@ class Settings:
     target_hint_lead_s: float = DEFAULT_TARGET_HINT_LEAD_S
     hold_hint_lead_s: float = DEFAULT_HOLD_HINT_LEAD_S
     chart_file: str = DEFAULT_CHART_FILE
+    practice_threshold: int = 40
 
 
 def clamp(value: float, minimum: float, maximum: float) -> float:
@@ -195,6 +196,9 @@ def settings_from_dict(data: dict[str, Any]) -> Settings:
             )
         else:
             setattr(settings, spec.attr, _coerce_chart_file(value, current))
+    settings.practice_threshold = round(_coerce_float(
+        data.get("practice_threshold"), settings.practice_threshold, 0, 100
+    ))
     return sanitize_settings(settings)
 
 
@@ -239,6 +243,7 @@ def save_settings(
     """保存设置；失败时打印警告但不让游戏崩溃。"""
     settings_path = Path(path) if path is not None else DEFAULT_SETTINGS_PATH
     payload = {spec.attr: getattr(settings, spec.attr) for spec in SETTINGS_SPECS}
+    payload["practice_threshold"] = settings.practice_threshold
     try:
         settings_path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = settings_path.with_name(settings_path.name + ".tmp")

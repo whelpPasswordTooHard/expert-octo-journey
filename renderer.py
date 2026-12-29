@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import math
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 import pygame
 
 from game import (
-    FAILURE_SCORE_RATIO,
     SPINNER_POINTS_PER_TURN,
     TARGET_LINGER_AFTER,
     GameState,
@@ -51,6 +51,26 @@ PANEL_BG = (17, 17, 17)
 PANEL_FG = (255, 255, 255)
 PANEL_MUTED = (200, 200, 200)
 
+# 类古早 Flash 风格的主界面配色：选关与游玩统一使用浅蓝色。
+GAME_BG = (173, 216, 230)
+FRAME_COLOR = (114, 170, 198)  # 比主背景略深的浅蓝色，用于界面边框/轨道
+SELECT_CARD = (226, 246, 255)
+SELECT_TRACK = (122, 178, 208)
+SELECT_ACCENT = (0, 120, 200)
+SELECT_MUTED = (42, 74, 96)
+
+# 小车 + 支点 + 卡通杆 + 球（粗黑描边，无阴影）。
+CART_COLOR = (255, 221, 64)
+CART_HUB_COLOR = (245, 245, 245)
+ROD_COLOR = (255, 163, 26)
+BOB_HIGHLIGHT = (255, 255, 255)
+# 轨道与小车的视觉纵坐标；支点仍固定在 y=0，因此看起来位于小车上方。
+CART_RAIL_Y = -24.0
+
+# 早期 osu!（押忍战斗应援团）转盘贴图。
+SPINNER_IMAGE_PATH = Path(__file__).resolve().parent / "assets" / "spinner_ouendan.png"
+SPINNER_IMAGE_RADIUS = 218.0
+
 # 转盘配色。
 SPINNER_LIGHT = (240, 240, 240)
 SPINNER_DARK = (205, 205, 205)
@@ -70,6 +90,8 @@ WAIT_MODE_OFF_COLOR = (135, 135, 135)
 FAILURE_FLASH_INTERVAL = 0.1
 
 # 淡入淡出时长（秒）。
+DOT_INTERVAL_S = 0.5
+DOT_BLUE = (26, 117, 235)
 TARGET_FADE_IN = 0.30
 TARGET_FADE_OUT = TARGET_LINGER_AFTER
 SPINNER_FADE_IN = 0.30
@@ -163,6 +185,12 @@ class PygameRenderer:
         self._font_cache: dict[int, pygame.font.Font] = {}
         self.object_layer = pygame.Surface((width, height), pygame.SRCALPHA)
         self.effect_layer = pygame.Surface((width, height), pygame.SRCALPHA)
+        self.spinner_image = None
+        if SPINNER_IMAGE_PATH.is_file():
+            try:
+                self.spinner_image = pygame.image.load(str(SPINNER_IMAGE_PATH)).convert_alpha()
+            except pygame.error:
+                self.spinner_image = None
 
         if abs(self.scale - height / STAGE_HEIGHT) > 1e-6:
             raise ValueError("窗口必须保持 16:9")
@@ -323,6 +351,62 @@ class PygameRenderer:
     # ------------------------------------------------------------------
     # 主渲染入口
     # ------------------------------------------------------------------
+    def threshold_at(self, pixel_x):
+        logical_x = pixel_x / self.scale - STAGE_HALF_WIDTH
+        return max(0, min(100, round((logical_x + 110) / 2.6)))
+
+    def selection(self, rows, active, practice, waiting, chart, auto=False, notice=""):
+        bg, card, accent = GAME_BG, SELECT_CARD, SELECT_ACCENT
+        self.screen.fill(bg)
+        self._draw_text_center(0, 146, "滑块单摆   /   选择关卡", 24, INK)
+        self._draw_text_center(0, 114, shorten_text(notice or chart.description, 42), 12, SELECT_MUTED)
+        for i, (name, value) in enumerate(rows):
+            y = 82 - i * 32
+            color = accent if i == active else INK
+            self._draw_rect_logical(-250, y-15, 250, y+15, PAPER if i == active else card)
+            self._draw_rect_logical(-250, y-15, 250, y+15, FRAME_COLOR, width=self._px(3.0))
+            if i == active:
+                self._draw_rect_logical(-250, y-15, -246, y+15, accent)
+            self._draw_text_midleft(-225, y, name, 14, color)
+            if i == 4:
+                end = -110 + 2.6 * value
+                self._draw_rect_logical(-110, y-2, 150, y+2, SELECT_TRACK)
+                self._draw_rect_logical(-110, y-2, end, y+2, accent)
+                knob = self._to_screen(end, y)
+                pygame.draw.circle(self.screen, FRAME_COLOR, knob, self._px(7))
+                pygame.draw.circle(self.screen, accent, knob, self._px(5))
+                self._draw_text_center(200, y, f"{value}%", 15, color)
+                continue
+            self._draw_text_center(45, y, shorten_text(value, 20), 15, color)
+            for x, arrow in ((-110, "＜"), (220, "＞")):
+                self._draw_text_center(x, y, arrow, 14, color)
+        if practice:
+            hint = "单项低于失败线时重试，0% 可随意练习   ·   W 等待：" + ("开" if waiting else "关")
+        else:
+            hint = "自动演示 · 固定 1 倍速 · 失败线 0% · 优先使用已验证解法" if auto else "固定 1 倍速   ·   失败后从关首重试   ·   黄色虚线提示摆球距离"
+            self._draw_text_center(0, -6, "按住左键牵引滑块，摆球碰圈时自动判定", 14, INK)
+            self._draw_text_center(0, -32, "箭头圈需顺向穿过，虚线保持圈需持续停留", 13, SELECT_MUTED)
+        self._draw_text_center(0, -75 if practice else -69, hint, 12, SELECT_MUTED)
+        self._draw_rect_logical(-110, -123, 110, -91, accent)
+        self._draw_rect_logical(-110, -123, 110, -91, FRAME_COLOR, width=self._px(3.0))
+        self._draw_text_center(0, -107, "自动演示" if auto else ("开始练习" if practice else "开始挑战"), 16, PAPER)
+        self._draw_text_center(0, -150, "↑↓ 选择   ←→ 切换   空格开始   F1 社区谱面   S 设置   Esc 退出", 12, SELECT_MUTED)
+
+    def _waiting_ring(self, game, obj=None, alpha=1.0):
+        obj = obj or game.waiting_object
+        if obj is None:
+            return
+        distance = math.dist((obj.x, obj.y), game.get_bob_position())
+        if distance <= 0 or game._wait_condition_met(obj):
+            return
+        radius = self._px(min(120, distance))
+        center = self._to_screen(obj.x, obj.y)
+        x, y = game.get_bob_position()
+        bearing = math.degrees(math.atan2(y - obj.y, x - obj.x))
+        for offset in range(0, 360, 15):
+            angle = bearing + offset
+            self._draw_arc((246, 195, 0), center, radius, angle-5, angle+5, self._px(3), alpha)
+
     def render(
         self,
         game: "Game",
@@ -332,7 +416,7 @@ class PygameRenderer:
     ) -> None:
         if settings is None:
             settings = Settings()
-        self.screen.fill(PAPER)
+        self.screen.fill(GAME_BG)
         self.object_layer.fill((0, 0, 0, 0))
 
         # 物体整体绘制到透明层，再叠到背景上；这样淡入淡出是真正的 alpha。
@@ -345,6 +429,7 @@ class PygameRenderer:
         self._draw_pendulum(game)
 
         if game.state is GameState.PLAYING:
+            self._draw_next_dots(game, settings.target_hint_lead_s, settings.hold_hint_lead_s)
             self._draw_hud(game, settings)
         elif game.state is GameState.FAILING:
             self._draw_hud(game, settings)
@@ -403,9 +488,40 @@ class PygameRenderer:
         failed: bool = False,
         flash_on: bool = True,
     ) -> None:
-        """画一个带旋转图案的圆形转盘。"""
+        """画转盘：优先使用早期 osu!（押忍战斗应援团）贴图。"""
         center = self._to_screen(spinner.x, spinner.y)
         radius = self._px(spinner.radius)
+
+        if self.spinner_image is not None:
+            scale = radius / SPINNER_IMAGE_RADIUS
+            rotated = pygame.transform.rotozoom(
+                self.spinner_image,
+                spinner.orientation_deg,
+                max(scale, 1e-6),
+            )
+            rotated.set_alpha(int(round(clamp01(alpha) * 255.0)))
+            self.object_layer.blit(rotated, rotated.get_rect(center=center))
+            if failed:
+                tint_alpha = alpha * (0.32 if flash_on else 0.14)
+                pygame.draw.circle(
+                    self.object_layer,
+                    self._rgba(FAILURE_COLOR, tint_alpha),
+                    center,
+                    radius,
+                )
+                ring_color = FAILURE_COLOR if flash_on else FAILURE_COLOR_DARK
+                ring_width = self._px(6.0)
+            else:
+                ring_color = SPINNER_CONTACT if spinner.contact else INK
+                ring_width = self._px(6.0) if spinner.contact else self._px(4.0)
+            pygame.draw.circle(
+                self.object_layer,
+                self._rgba(ring_color, alpha),
+                center,
+                radius,
+                ring_width,
+            )
+            return
 
         if failed:
             light = FAILURE_COLOR_LIGHT if flash_on else FAILURE_COLOR
@@ -497,6 +613,9 @@ class PygameRenderer:
             if failed:
                 alpha = 1.0
             if alpha > 0.0:
+                if (game.wait_mode_enabled and hold.wait_mode and not hold.finished
+                        and hold.entry_time_s is None):
+                    self._waiting_ring(game, hold, alpha)
                 self._draw_hold(
                     hold,
                     game.sim_time,
@@ -596,17 +715,57 @@ class PygameRenderer:
     # ------------------------------------------------------------------
     # 圆形目标
     # ------------------------------------------------------------------
+    @staticmethod
+    def _next_dots(game, lead, hold_lead=0):
+        """等待与入场同帧时，保留等待前的最后一个蓝点。"""
+        now = game.sim_time
+        if game.waiting_object is not None:
+            now -= 1e-7
+        previous = None
+        for obj in game.objects:
+            if isinstance(obj, (Spinner, HoldCircle)):
+                visible = obj.start_time_s - (hold_lead if isinstance(obj, HoldCircle) else 0)
+                if now < visible - 1e-9:
+                    return None
+                previous = obj
+                continue
+            start = obj.time_s - obj.preview_duration(lead)
+            if start > now + 1e-9:
+                if previous is None or obj.section or obj.lead_multiplier > 1:
+                    return None
+                count = 2 if start - now > DOT_INTERVAL_S + 1e-9 else 1
+                return obj, count
+            if previous is not None and not previous.resolved and not obj.resolved:
+                return None
+            previous = obj
+        return None
+
+    def _draw_next_dots(self, game, lead, hold_lead=0):
+        cue = self._next_dots(game, lead, hold_lead)
+        if cue is None:
+            return
+        target, count = cue
+        # 置于摆球上层，避免同位置连击时蓝点被遮挡。
+        for dx in (6, -6)[:count]:
+            point = self._to_screen(target.x + dx, target.y)
+            pygame.draw.circle(self.screen, PAPER, point, self._px(5))
+            pygame.draw.circle(self.screen, DOT_BLUE, point, self._px(4))
+
     def _draw_targets(self, game: "Game", settings: Settings) -> None:
         lead = max(0.0, settings.target_hint_lead_s)
         flash_on = self._failure_flash_on(game)
         for target in game.targets:
             failed = self._object_failed(game, target)
             remaining = target.time_s - game.sim_time
-            alpha = self._target_alpha(target, game.sim_time, lead)
+            duration = target.preview_duration(lead)
+            alpha = self._target_alpha(target, game.sim_time, duration)
             if failed:
                 alpha = 1.0
             if alpha <= 0.0:
                 continue
+            if (game.wait_mode_enabled and target.wait_mode and not target.judged
+                    and (remaining > 0 or game.waiting_object is target)):
+                self._waiting_ring(game, target, alpha)
             self._draw_target_circle(
                 target,
                 alpha,
@@ -688,7 +847,7 @@ class PygameRenderer:
 
     def _draw_approach_ring(self, target, progress: float, alpha: float) -> None:
         # progress = 剩余时间 / 提示提前时间；对面积匀速：r² 随 progress 线性减小。
-        radius = self._px(approach_radius(progress))
+        radius = self._px(approach_radius(progress, target.lead_multiplier))
         center = self._to_screen(target.x, target.y)
         pygame.draw.circle(
             self.object_layer,
@@ -706,29 +865,54 @@ class PygameRenderer:
         right, bottom = self._to_screen(STAGE_HALF_WIDTH, -170.0)
         pygame.draw.rect(
             self.screen,
-            INK,
+            FRAME_COLOR,
             pygame.Rect(left, top, right - left, bottom - top),
             self._px(5.0),
         )
         pygame.draw.line(
             self.screen,
-            INK,
-            self._to_screen(-SLIDER_LIMIT, 0.0),
-            self._to_screen(SLIDER_LIMIT, 0.0),
+            FRAME_COLOR,
+            self._to_screen(-SLIDER_LIMIT, CART_RAIL_Y),
+            self._to_screen(SLIDER_LIMIT, CART_RAIL_Y),
             self._px(5.0),
         )
 
     def _draw_pendulum(self, game: "Game") -> None:
-        pivot = self._to_screen(game.slider_x, 0.0)
+        """小车 + 支点 + 卡通杆 + 球，全部带粗黑描边（无阴影）。"""
+        x = game.slider_x
+        pivot = self._to_screen(x, 0.0)
         bob = self._to_screen(*game.get_bob_position())
-        r_black = self._px(20.0)
-        r_color = self._px(10.0)
 
-        pygame.draw.circle(self.screen, INK, pivot, r_black)
-        pygame.draw.line(self.screen, INK, pivot, bob, self._px(10.0))
-        pygame.draw.circle(self.screen, INK, bob, r_black)
-        pygame.draw.circle(self.screen, PIVOT_COLOR, pivot, r_color)
-        pygame.draw.circle(self.screen, BOB_COLOR, bob, r_color)
+        # 卡通杆：黑色粗外框 + 暖色内芯。
+        pygame.draw.line(self.screen, INK, pivot, bob, self._px(11.0))
+        pygame.draw.line(self.screen, ROD_COLOR, pivot, bob, self._px(5.0))
+
+        # 小车：两个轮子 + 圆角车身，车身位于轨道上方（整体比支点低）。
+        for dx in (-14.0, 14.0):
+            wheel = self._to_screen(x + dx, CART_RAIL_Y)
+            pygame.draw.circle(self.screen, INK, wheel, self._px(8.0))
+            pygame.draw.circle(self.screen, CART_HUB_COLOR, wheel, self._px(3.5))
+        left, top = self._to_screen(x - 25.0, CART_RAIL_Y + 21.0)
+        right, bottom = self._to_screen(x + 25.0, CART_RAIL_Y + 2.0)
+        body = pygame.Rect(left, top, right - left, bottom - top)
+        pygame.draw.rect(self.screen, CART_COLOR, body, border_radius=self._px(7.0))
+        pygame.draw.rect(
+            self.screen,
+            INK,
+            body,
+            width=self._px(4.0),
+            border_radius=self._px(7.0),
+        )
+
+        # 支点轴帽。
+        pygame.draw.circle(self.screen, INK, pivot, self._px(8.0))
+        pygame.draw.circle(self.screen, PIVOT_COLOR, pivot, self._px(4.5))
+
+        # 摆锤球：粗黑边略微收细，并在左上角加白色高光。
+        pygame.draw.circle(self.screen, INK, bob, self._px(20.0))
+        pygame.draw.circle(self.screen, BOB_COLOR, bob, self._px(15.0))
+        highlight = (bob[0] - self._px(5.0), bob[1] - self._px(6.0))
+        pygame.draw.circle(self.screen, BOB_HIGHLIGHT, highlight, self._px(3.5))
 
     # ------------------------------------------------------------------
     # 文字与遮罩
@@ -782,13 +966,18 @@ class PygameRenderer:
         self.screen.blit(surface, rect)
 
     def _draw_hud(self, game: "Game", settings: Settings) -> None:
+        status = game.section_status(settings.target_hint_lead_s)
+        if status:
+            index, total, title, _, rest = status
+            label = "稍作休息" if rest else shorten_text(title, 10)
+            self._draw_text_topright(305, 90, f"第 {index}/{total} 段 · {label}", 13, INK)
         self._draw_text_topleft(
             -305.0,
             153.0,
             (
-                f"Score {game.score:.3f} / {game.max_score:.3f}"
-                f"    Acc {game.accuracy * 100.0:.1f}%"
-                f"    Hits {game.judged_count}/{len(game.targets)}"
+                f"得分 {game.score:.3f} / {game.max_score:.3f}"
+                f"    得分率 {game.accuracy * 100.0:.1f}%"
+                f"    已判定 {sum(o.resolved for o in game.objects)}/{len(game.objects)}"
             ),
             14.0,
             INK,
@@ -803,7 +992,7 @@ class PygameRenderer:
         self._draw_text_topright(
             305.0,
             132.0,
-            f"倍速 {settings.playback_speed:.2f}×",
+            f"练习 {settings.playback_speed:.2f}× · 失败线 {game.failure_ratio:.0%}" if getattr(game, "practice", False) else getattr(game,"auto_label","冒险 1.00×"),
             13.0,
             INK,
         )
@@ -811,7 +1000,7 @@ class PygameRenderer:
             305.0,
             111.0,
             (
-                "等待模式：开（W）"
+                ("等待模式：开（W）" if getattr(game, "practice", False) else "等待模式：开")
                 if game.wait_mode_enabled
                 else "等待模式：关（W）"
             ),
@@ -822,19 +1011,13 @@ class PygameRenderer:
         active_spinners = [spinner for spinner in game.spinners if spinner.active]
         if active_spinners:
             spinner = active_spinners[0]
-            potential = min(
-                spinner.max_score,
-                spinner.turns * SPINNER_POINTS_PER_TURN,
-            )
+            threshold = game.failure_ratio * spinner.max_score / SPINNER_POINTS_PER_TURN
+            left = max(0, spinner.start_time_s + spinner.duration_s - game.sim_time)
+            status = "已达标" if spinner.turns >= threshold else f"需转 {threshold:.3f} 圈"
             self._draw_text_topleft(
-                -305.0,
-                131.0,
-                (
-                    f"转盘: {spinner.turns:.2f} / {spinner.max_turns:g} 圈"
-                    f"    约 {potential:.2f} / {spinner.max_score:g} 分"
-                ),
-                14.0,
-                INK,
+                -305, 131,
+                f"转盘 {spinner.turns:.2f} / {spinner.max_turns:g} 圈    {status}    剩余 {left:.1f} 秒",
+                13, HOLD_GREEN if spinner.turns >= threshold else INK,
             )
 
         active_holds = [
@@ -849,7 +1032,9 @@ class PygameRenderer:
                     hold.hold_duration_s,
                     game.sim_time - (hold.entry_time_s or game.sim_time),
                 )
-                text = f"保持圈: {inside:.2f} / {hold.hold_duration_s:.2f} 秒"
+                required = hold.hold_duration_s * game.failure_ratio
+                verdict = "已达标" if inside >= required else f"至少 {required:.2f} 秒"
+                text = f"保持圈 {inside:.2f} / {hold.hold_duration_s:.2f} 秒    {verdict}"
             elif game.sim_time >= hold.active_start_time_s:
                 text = "保持圈: 等待进入"
             else:
@@ -897,8 +1082,10 @@ class PygameRenderer:
             "摆锤进入转盘并绕圈可旋转；5 秒或 3 圈后结算，最多 6 分",
             "保持圈：摆锤中心进入并保持；绿色实线合拢得 2 分",
             "圆环收缩到圆圈时自动结算，不需要点击圆圈",
-            "Space / 左键：开始    S：设置    [ / ]：谱面    W：等待模式    Esc：退出",
+            "Space / 左键：开始    S：设置    [ / ]：谱面    W：等待模式    Esc：选关",
         ]
+        if game.chart_description and not game.spinners:
+            lines[2] = shorten_text(game.chart_description, 36)
         y = 86.0
         for line in lines:
             self._draw_text_center(0.0, y, line, 14.0)
@@ -924,7 +1111,10 @@ class PygameRenderer:
             parts.append("转盘 " + " / ".join(f"{t:.1f}" for t in spinner_times))
         if hold_times:
             parts.append("保持圈 " + " / ".join(f"{t:.1f}" for t in hold_times))
-        if parts:
+        sections = [t.section for t in game.targets if t.section]
+        if sections:
+            self._draw_text_center(0, -82, shorten_text("  →  ".join(sections), 38), 12, PANEL_MUTED)
+        elif parts:
             self._draw_text_center(
                 0.0,
                 -82.0,
@@ -935,7 +1125,7 @@ class PygameRenderer:
 
     def _draw_results(self, game: "Game") -> None:
         self._panel(-300.0, -100.0, 300.0, 160.0)
-        self._draw_text_center(0.0, 134.0, "本局结束", 26.0)
+        self._draw_text_center(0.0, 134.0, "演示结束" if hasattr(game,"auto_label") else "练习完成" if getattr(game, "practice", False) else "挑战成功", 26.0)
         self._draw_text_center(
             0.0,
             110.0,
@@ -981,7 +1171,7 @@ class PygameRenderer:
         self._draw_text_center(
             0.0,
             -78.0,
-            "R / 空格 / 左键：重新开始    S：设置    Esc：退出",
+            "R / 空格 / 左键：重新开始    S：设置    Esc：选关",
             13.0,
             PANEL_MUTED,
         )
@@ -1037,7 +1227,7 @@ class PygameRenderer:
                 0.0,
                 44.0,
                 f"该物体得分：{failed.score:.3f} / {failed.max_score:.3f}"
-                f"（低于 {FAILURE_SCORE_RATIO * 100.0:.0f}%）",
+                f"（低于 {game.failure_ratio * 100.0:.0f}%）",
                 13.0,
                 PANEL_MUTED,
             )
@@ -1059,7 +1249,7 @@ class PygameRenderer:
         self._draw_text_center(
             0.0,
             -76.0,
-            "R / 空格 / 左键：重新开始    S：设置    Esc：退出",
+            "R / 空格 / 左键：重新开始    S：设置    Esc：选关",
             13.0,
             PANEL_MUTED,
         )
@@ -1108,6 +1298,7 @@ class PygameRenderer:
         selected_index: int,
         chart_label: str,
         message: str = "",
+        practice: bool = False,
     ) -> None:
         self.screen.fill(PAPER)
         self._panel(-305.0, -160.0, 305.0, 160.0)
@@ -1140,6 +1331,9 @@ class PygameRenderer:
                 14.0,
                 PANEL_FG if selected else PANEL_MUTED,
             )
+            if spec.attr == "playback_speed" and not practice:
+                self._draw_text_center(105, y, "1.00×（仅练习可调）", 13, PANEL_MUTED)
+                continue
             value_text = format_setting_value(
                 settings,
                 spec,

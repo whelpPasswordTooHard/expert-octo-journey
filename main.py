@@ -22,6 +22,8 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
+import community
 import os
 from typing import Optional
 
@@ -35,8 +37,9 @@ except ModuleNotFoundError as exc:  # 让缺少依赖时的提示更清楚
         "可以安装兼容的 pygame-ce。"
     ) from exc
 
+from accompaniment import Piano
 from charts import Chart, load_chart_library
-from game import Game, GameState
+from game import Game, GameState, FAILURE_SCORE_RATIO
 from physics import STAGE_HALF_WIDTH
 from renderer import PygameRenderer, find_chinese_font
 from settings import (
@@ -81,6 +84,14 @@ class PendulumOsuApp:
         self.height = height
 
         pygame.init()
+        self.piano = Piano()
+        self.drag_threshold = False
+        self.auto = False
+        self.auto_x = 0
+        self.notice = ""
+        self.audio = None
+        self.practice = False
+        self.part = self.row = 0
         pygame.display.set_caption("滑块单摆 · 拟 Osu! — Pygame")
         self.screen = pygame.display.set_mode((width, height))
         self.clock = pygame.time.Clock()
@@ -90,9 +101,10 @@ class PendulumOsuApp:
         self.charts: list[Chart] = load_chart_library(charts_dir)
         self.chart_index = self._find_chart_index(self.settings.chart_file)
         chart = self.charts[self.chart_index]
+        self.exercise = chart.exercise
         if chart.file_name:
             self.settings.chart_file = chart.file_name
-        self.game = Game(chart.objects, chart_name=chart.name)
+        self.game = Game(chart.objects, chart_name=chart.name, chart_description=chart.description)
         self.wait_mode_enabled = True
         self.game.set_wait_mode(self.wait_mode_enabled)
 
@@ -134,9 +146,12 @@ class PendulumOsuApp:
         return self.charts[self.chart_index].name
 
     def _load_chart(self, index: int) -> None:
+        self.part = 0
+        self.notice = ""
         self.chart_index = index % len(self.charts)
         chart = self.charts[self.chart_index]
-        self.game = Game(chart.objects, chart_name=chart.name)
+        self.exercise = chart.exercise
+        self.game = Game(chart.objects, chart_name=chart.name, chart_description=chart.description)
         self.game.set_wait_mode(self.wait_mode_enabled)
         if chart.file_name:
             self.settings.chart_file = chart.file_name
@@ -175,8 +190,137 @@ class PendulumOsuApp:
     # ------------------------------------------------------------------
     # 输入
     # ------------------------------------------------------------------
-    def _begin_run(self) -> None:
+    @property
+    def speed(self):
+        return self.settings.playback_speed if self.practice else 1.0
+
+    def _sections(self):
+        return sorted((o for o in self.charts[self.chart_index].objects
+                       if getattr(o, "section", "")), key=lambda o: o.time_s)
+
+    def _choices(self):
+        rows = [("关卡", self.charts[self.chart_index].name),
+                ("模式", "自动演示" if self.auto else "分段练习" if self.practice else "冒险挑战")]
+        if self.practice:
+            names = ["全关"] + [o.section for o in self._sections()]
+            rows.extend([("练习范围", names[self.part]), ("播放倍速", f"{self.speed:.2f} ×")])
+            rows.append(("失败线", self.settings.practice_threshold))
+        return rows
+
+    def _change_choice(self, delta):
+        if self.row == 0:
+            self._switch_chart(delta)
+        elif self.row == 1:
+            mode = ((2 if self.auto else int(self.practice)) + delta) % 3
+            self.practice, self.auto = mode == 1, mode == 2
+            self.notice = ""
+        elif self.row == 2:
+            self.part = (self.part + delta) % (1 + len(self._sections()))
+        elif self.row == 3 and self.practice:
+            adjust_setting(self.settings, "playback_speed", delta)
+            self._save_settings()
+
+        elif self.row == 4 and self.practice:
+            self.settings.practice_threshold = max(0, min(100, self.settings.practice_threshold + delta))
+            self._save_settings()
+
+    def _select_event(self, event):
+        if event.type == pygame.DROPFILE and Path(event.file).suffix.lower() in community.AUDIO:
+            try:
+                self.notice = community.pair(self.charts[self.chart_index], Path(event.file))
+            except (OSError, ValueError) as error:
+                self.notice = str(error)
+            return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F1:
+            self.browser = community.Browser(self)
+            self.screen_mode = "browser"
+            pygame.key.start_text_input()
+            return
+        if self.drag_threshold and event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP):
+            self.settings.practice_threshold = self.renderer.threshold_at(event.pos[0])
+            if event.type == pygame.MOUSEBUTTONUP:
+                self.drag_threshold = False
+                self._save_settings()
+            return
+        if event.type == pygame.KEYDOWN:
+            self.drag_threshold = False
+            key = event.key
+            if key in (pygame.K_UP, pygame.K_DOWN):
+                self.row = (self.row + (1 if key == pygame.K_DOWN else -1)) % len(self._choices())
+            elif key in (pygame.K_LEFT, pygame.K_RIGHT):
+                self._change_choice(1 if key == pygame.K_RIGHT else -1)
+            elif key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_KP_ENTER):
+                self._begin_run()
+            elif key == pygame.K_ESCAPE:
+                self.running = False
+            elif key == pygame.K_s:
+                self._open_settings()
+            elif key in (pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET):
+                self._switch_chart(1 if key == pygame.K_RIGHTBRACKET else -1)
+            elif key == pygame.K_w and self.practice:
+                self._toggle_wait_mode()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            x = event.pos[0] / self.renderer.scale - 320
+            y = 180 - event.pos[1] / self.renderer.scale
+            for i in range(len(self._choices())):
+                if abs(y - (82 - 32*i)) <= 15 and abs(x) < 250:
+                    self.row = i
+                    if i == 4 and not -120 <= x <= 160:
+                        return
+                    if i == 4:
+                        self.drag_threshold = True
+                        self.settings.practice_threshold = self.renderer.threshold_at(event.pos[0])
+                    else:
+                        self._change_choice(1 if x >= 0 else -1)
+                    return
+            if abs(x) < 110 and abs(y + 107) <= 16:
+                self._begin_run()
+
+    def _stop_audio(self):
+        if self.audio is not None:
+            self.audio.stop()
+            self.audio = None
+
+    def _begin_run(self, demo=None) -> None:
+        self._stop_audio()
+        if self.auto and demo is None:
+            self.piano.stop()
+            self.game.reset()
+            self.screen_mode = "generating"
+            self.demo_queue = community.Queue()
+            chart = self.charts[self.chart_index]
+            community.background(self.demo_queue, lambda: community.demo_inputs(chart))
+            return
+        self.piano.stop()
+        chart = self.charts[self.chart_index]
+        objects = chart.objects
+        start = 0.0
+        title = chart.name
+        if self.practice and self.part:
+            sections = self._sections()
+            first = sections[self.part - 1]
+            end = sections[self.part].time_s if self.part < len(sections) else float("inf")
+            objects = [o for o in objects if first.time_s <= o.appearance_time < end]
+            start = max(0.0, first.time_s - first.preview_duration(self.settings.target_hint_lead_s))
+            title = first.section
+        self.drag_threshold = False
+        ratio = self.settings.practice_threshold / 100 if self.practice else FAILURE_SCORE_RATIO
+        self.game = Game(objects, chart_name=title, chart_description=chart.description,
+                         failure_ratio=ratio)
+        if self.auto:
+            self.demo, self.game.auto_label = demo
+            self.auto_x = 0
+            self.game.failure_ratio = 0
+        self.game.practice = self.practice
+        self.game.music_start = min((o.time_s for o in chart.objects if hasattr(o, "time_s")), default=0)
+        self.game.set_wait_mode(self.wait_mode_enabled if self.practice else True)
         self.game.start_new_run()
+        self.game.sim_time = start
+        try:
+            self.audio = community.start_audio(chart, self.speed)
+        except (ImportError, pygame.error, OSError, ValueError) as error:
+            self.notice = "音频无法播放：" + str(error)
+            print(self.notice)
         self.mouse_down = False
         self.accumulator = 0.0
 
@@ -188,6 +332,7 @@ class PendulumOsuApp:
 
             if event.type == pygame.WINDOWFOCUSLOST:
                 self.focused = False
+                self.drag_threshold = False
                 self.mouse_down = False
                 continue
 
@@ -195,6 +340,13 @@ class PendulumOsuApp:
                 self.focused = True
                 continue
 
+            if self.screen_mode == "browser":
+                self.browser.event(event)
+                continue
+            if self.screen_mode == "generating":
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    self.screen_mode = "menu"
+                continue
             # 改键期间所有按键都交给按键捕获逻辑（Esc 只取消改键）。
             if self.capture_key_for is not None:
                 if event.type == pygame.KEYDOWN:
@@ -207,13 +359,18 @@ class PendulumOsuApp:
                 self._handle_menu_event(event)
 
     def _handle_menu_event(self, event) -> None:
+        if self.game.state is GameState.READY:
+            self._select_event(event)
+            return
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
-                self.running = False
+                self.piano.stop()
+                self.game.reset()
+                self.mouse_down = False
             elif event.key == pygame.K_r:
                 self._begin_run()
             elif event.key == pygame.K_w:
-                if self.game.state in WAIT_MODE_TOGGLE_STATES:
+                if self.practice and self.game.state in WAIT_MODE_TOGGLE_STATES:
                     self._toggle_wait_mode()
             elif event.key == pygame.K_SPACE:
                 if self.game.state in RESTARTABLE_STATES:
@@ -279,6 +436,9 @@ class PendulumOsuApp:
 
     def _adjust_selected_setting(self, direction: int) -> None:
         spec = SETTINGS_SPECS[self.settings_selected]
+        if spec.attr == "playback_speed" and not self.practice:
+            self.settings_message = "冒险模式固定为 1 倍速"
+            return
         if spec.kind == "float":
             if adjust_setting(self.settings, spec.attr, direction):
                 self._save_settings()
@@ -374,7 +534,7 @@ class PendulumOsuApp:
 
                     # 播放倍速只缩放谱面时间：每秒推进更多/更少固定物理步。
                     self.accumulator += (
-                        elapsed * self.settings.playback_speed
+                        elapsed * self.speed
                     )
                     steps = 0
                     while (
@@ -382,6 +542,9 @@ class PendulumOsuApp:
                         and steps < MAX_STEPS_PER_FRAME
                         and self.game.state is GameState.PLAYING
                     ):
+                        if self.auto:
+                            self.auto_x = next(self.demo, self.auto_x)
+                            self.game.set_inputs(self.auto_x, True, False, False)
                         self.game.advance(SIM_DT)
                         self.accumulator -= SIM_DT
                         steps += 1
@@ -398,13 +561,40 @@ class PendulumOsuApp:
                 else:
                     self.accumulator = 0.0
 
-                if self.screen_mode == "settings":
+                if self.game.state is GameState.PLAYING:
+                    if self.audio is not None:
+                        if self.game.is_waiting:
+                            self.audio.pause()
+                        else:
+                            self.audio.unpause()
+                    self.piano.update(self.exercise, self.game)
+                else:
+                    self.piano.stop()
+                    self._stop_audio()
+
+                if self.screen_mode == "browser":
+                    self.browser.draw()
+                elif self.screen_mode == "generating":
+                    self.screen.fill((18,24,34))
+                    self.renderer._draw_text_center(0,0,"正在生成演示轨迹…  Esc 返回",17)
+                    if not self.demo_queue.empty():
+                        ok,value = self.demo_queue.get()
+                        self.screen_mode = "menu"
+                        if ok:
+                            self._begin_run(value)
+                        else:
+                            self.notice = "生成失败：" + value
+                elif self.screen_mode == "settings":
                     self.renderer.render_settings(
                         self.settings,
                         self.settings_selected,
                         chart_label=self._chart_value_label(),
                         message=self.settings_message,
+                        practice=self.practice,
                     )
+                elif self.game.state is GameState.READY:
+                    self.renderer.selection(self._choices(), self.row, self.practice,
+                                            self.wait_mode_enabled, self.charts[self.chart_index], self.auto, self.notice)
                 else:
                     self.renderer.render(
                         self.game,
@@ -412,6 +602,9 @@ class PendulumOsuApp:
                         chart_count=len(self.charts),
                         chart_number=self.chart_index + 1,
                     )
+                if self.auto and self.game.state == GameState.PLAYING:
+                    x,y = self.renderer._to_screen(self.auto_x, 14)
+                    pygame.draw.polygon(self.screen,(0,117,215),[(x,y),(x-9,y-16),(x+9,y-16)])
                 pygame.display.flip()
         finally:
             self._save_settings()

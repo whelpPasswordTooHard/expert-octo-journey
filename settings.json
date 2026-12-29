@@ -4,5 +4,6 @@
   "playback_speed": 1.0,
   "target_hint_lead_s": 2.0,
   "hold_hint_lead_s": 1.0,
-  "chart_file": "level.json"
+  "chart_file": "level-01.json",
+  "practice_threshold": 40
 }

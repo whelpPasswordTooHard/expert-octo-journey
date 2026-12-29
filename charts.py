@@ -56,6 +56,7 @@ class Chart:
     objects: list[HitObject]
     description: str = ""
     source: Optional[Path] = None
+    exercise: Optional[int] = None
 
     @property
     def file_name(self) -> Optional[str]:
@@ -79,6 +80,8 @@ def object_to_dict(obj: HitObject) -> dict[str, Any]:
             "x": obj.x,
             "y": obj.y,
             "direction_deg": obj.direction_deg,
+            "lead_multiplier": obj.lead_multiplier,
+            "section": obj.section,
             "wait_mode": obj.wait_mode,
         }
     if isinstance(obj, Spinner):
@@ -111,6 +114,7 @@ def chart_to_dict(chart: Chart) -> dict[str, Any]:
         "version": CHART_VERSION,
         "name": chart.name.strip() or "未命名谱面",
         "description": chart.description,
+        "exercise": chart.exercise,
         "objects": [object_to_dict(obj) for obj in chart.objects],
     }
 
@@ -164,6 +168,10 @@ def _parse_object(data: Any, index: int) -> HitObject:
         y = _number(data, "y", context)
         direction = _optional_number(data, "direction_deg", context, None)
         wait_mode = _optional_bool(data, "wait_mode", context, False)
+        lead = _optional_number(data, "lead_multiplier", context, 1.0)
+        section = data.get("section", "")
+        if not 1 <= lead <= 3 or not isinstance(section, str):
+            raise ChartError(f"{context} 的提示倍率应在 1 至 3 之间，段名须为文本")
         if time_s < 0.0:
             raise ChartError(f"{context} 的 time_s 不能为负数")
         return Target(
@@ -171,6 +179,8 @@ def _parse_object(data: Any, index: int) -> HitObject:
             x=x,
             y=y,
             direction_deg=direction,
+            section=section.strip(),
+            lead_multiplier=lead,
             wait_mode=wait_mode,
         )
 
@@ -278,7 +288,11 @@ def chart_from_dict(
     if not isinstance(description, str):
         description = ""
 
+    exercise = data.get("exercise")
+    if exercise is not None and (type(exercise) is not int or exercise not in range(1, 10)):
+        raise ChartError("仅支持关卡配乐 1 至 9")
     return Chart(
+        exercise=exercise,
         name=name.strip(),
         objects=objects,
         description=description,
